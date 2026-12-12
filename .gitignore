@@ -91,3 +91,7 @@ serviceAccount*.json
 .idea/
 .DS_Store
 Thumbs.db
+
+# Firebase logs and cache
+firebase-debug*.log
+.firebase/

@@ -95,6 +95,9 @@ const scanBtnText = document.getElementById("scan-btn-text");
 const scanSpinner = document.getElementById("scan-spinner");
 const loadingBanner = document.getElementById("loading-banner");
 
+const analysisFailureDashboard = document.getElementById("analysis-failure-dashboard");
+const analysisFailureDescription = document.getElementById("analysis-failure-description");
+const btnRetryInspection = document.getElementById("btn-retry-inspection");
 const resultDashboard = document.getElementById("result-dashboard");
 const riskBadge = document.getElementById("risk-badge");
 const riskBadgeText = document.getElementById("risk-badge-text");
@@ -292,6 +295,7 @@ const mockResults = {
 function resetAnalysis() {
   loadingBanner.classList.add("hidden");
   resultDashboard.classList.add("hidden");
+  analysisFailureDashboard.classList.add("hidden");
 
   btnStartInspection.disabled = false;
   scanBtnText.textContent = "스미싱 및 사기 위험도 검사하기";
@@ -474,6 +478,14 @@ function convertBackendResult(data) {
 }
 
 
+// 네 번째 상태: 분석 실패 (안전/주의/위험 결과 대시보드와 분리)
+function displayAnalysisFailure(message) {
+  resultDashboard.classList.add("hidden");
+  analysisFailureDescription.textContent = message;
+  analysisFailureDashboard.classList.remove("hidden");
+  analysisFailureDashboard.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
 // ========================================
 // 6. [탭 1] 스미싱 검사 실행 로직 (실제 백엔드 API 연동)
 // ========================================
@@ -513,11 +525,17 @@ btnStartInspection.addEventListener("click", async () => {
     }
 
     const data = await response.json();
-    console.log("[Smishing Backend Response]", data);
-
-    // 분석 실패 응답은 정상 완료로 취급하지 않음
-    if (data?.analysis_failed === true || data?.verdict === "분석 실패") {
-      throw new Error(data?.verdict_detail || "서버 분석에 실패했습니다.");
+    // 분석 실패 또는 알 수 없는 응답을 안전 판정으로 오인하지 않도록 차단
+    const verdict = typeof data?.verdict === "string" ? data.verdict.trim() : "";
+    if (data?.analysis_failed === true || verdict === "분석 실패") {
+      const failure = new Error("서버에서 분석을 완료하지 못했습니다. 잠시 후 다시 검사해 주세요.");
+      failure.isAnalysisFailure = true;
+      throw failure;
+    }
+    if (!["위험", "주의", "안전"].includes(verdict)) {
+      const failure = new Error("서버 판정 결과를 확인할 수 없습니다. 잠시 후 다시 검사해 주세요.");
+      failure.isAnalysisFailure = true;
+      throw failure;
     }
 
     // 백엔드 응답을 프론트엔드 대시보드 규격으로 변환
@@ -540,8 +558,11 @@ btnStartInspection.addEventListener("click", async () => {
 
   } catch (error) {
     console.error("스미싱 분석 API 연동 실패:", error);
-    alert("분석 서버와 연결하지 못했습니다. 서버 상태를 확인하거나 잠시 후 다시 시도해 주세요.");
-    showToast("서버 연결 실패: 분석 요청을 처리할 수 없습니다.");
+    const message = error?.isAnalysisFailure
+      ? error.message
+      : "서버 오류 또는 네트워크 문제로 분석을 완료하지 못했습니다. 잠시 후 다시 검사해 주세요.";
+    displayAnalysisFailure(message);
+    showToast("분석 실패: 다시 검사해 주세요.");
   } finally {
     // UI 상태 원상 복구
     loadingBanner.classList.add("hidden");
@@ -549,6 +570,11 @@ btnStartInspection.addEventListener("click", async () => {
     scanBtnText.textContent = "스미싱 및 사기 위험도 검사하기";
     btnStartInspection.disabled = false;
   }
+});
+
+// 실패 화면에서 다시 검사해도 입력 문자는 그대로 유지
+btnRetryInspection.addEventListener("click", () => {
+  btnStartInspection.click();
 });
 
 // [백업용] 기존 키워드 기반 Mock 검사 함수 (오프라인/테스트용 유지)

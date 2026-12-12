@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#f7f9fb">
+  <title>Smishing Guard - 모바일 스미싱 탐지 & 안심 대시보드</title>
+
+  <!-- Google Fonts: Inter & Material Symbols Outlined -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
+    rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed-variant": "#3a485b",
+            "primary-fixed": "#dbe1ff",
+            "outline": "#737686",
+            "primary-container": "#2563eb",
+            "on-tertiary-fixed-variant": "#930013",
+            "surface-container": "#eceef0",
+            "on-primary-fixed": "#00174b",
+            "secondary-fixed-dim": "#b9c7df",
+            "on-surface-variant": "#434655",
+            "surface-bright": "#f7f9fb",
+            "surface-container-high": "#e6e8ea",
+            "on-secondary-fixed": "#0d1c2e",
+            "tertiary-container": "#cf2c30",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#57657a",
+            "outline-variant": "#c3c6d7",
+            "tertiary-fixed": "#ffdad7",
+            "on-tertiary-fixed": "#410004",
+            "surface-dim": "#d8dadc",
+            "on-surface": "#191c1e",
+            "on-primary-container": "#eeefff",
+            "inverse-primary": "#b4c5ff",
+            "on-error": "#ffffff",
+            "surface": "#f7f9fb",
+            "error": "#ba1a1a",
+            "tertiary": "#ab0b1c",
+            "primary-fixed-dim": "#b4c5ff",
+            "surface-container-low": "#f2f4f6",
+            "surface-tint": "#0053db",
+            "primary": "#004ac6",
+            "inverse-on-surface": "#eff1f3",
+            "secondary": "#515f74",
+            "on-secondary": "#ffffff",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#ffb3ad",
+            "on-background": "#191c1e",
+            "inverse-surface": "#2d3133",
+            "secondary-fixed": "#d5e3fc",
+            "on-tertiary-container": "#ffecea",
+            "on-primary-fixed-variant": "#003ea8",
+            "surface-container-highest": "#e0e3e5",
+            "on-tertiary": "#ffffff",
+            "secondary-container": "#d5e3fc",
+            "background": "#f7f9fb",
+            "surface-variant": "#e0e3e5"
+          },
+          borderRadius: {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          spacing: {
+            "gutter-sm": "0.75rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-xl": "2rem",
+            "margin-desktop": "2rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "margin-tablet": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem"
+          },
+          fontFamily: {
+            "sans": ["Pretendard", "Inter", "-apple-system", "BlinkMacSystemFont", "system-ui", "sans-serif"],
+            "headline-sm": ["Inter", "sans-serif"],
+            "headline-md": ["Inter", "sans-serif"],
+            "headline-lg": ["Inter", "sans-serif"],
+            "display-lg": ["Inter", "sans-serif"],
+            "title-lg": ["Inter", "sans-serif"],
+            "title-md": ["Inter", "sans-serif"],
+            "label-lg": ["Inter", "sans-serif"],
+            "label-md": ["Inter", "sans-serif"],
+            "label-sm": ["Inter", "sans-serif"],
+            "body-lg": ["Inter", "sans-serif"],
+            "body-md": ["Inter", "sans-serif"],
+            "body-sm": ["Inter", "sans-serif"]
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- 커스텀 스타일시트 연결 -->
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="bg-surface font-body-md text-on-surface flex flex-col min-h-screen antialiased select-none-touch">
+
+  <!-- 모바일 쉘 래퍼 (데스크톱에서는 스마트폰 뷰, 모바일에서는 전폭) -->
+  <div class="mobile-container w-full max-w-md mx-auto flex flex-col min-h-screen bg-surface shadow-2xl relative">
+
+    <!-- 상단 고정 헤더 -->
+    <header
+      class="sticky top-0 w-full z-40 bg-surface/90 backdrop-blur-xl border-b border-outline-variant/40 pt-safe transition-all">
+      <div class="h-16 px-4 flex items-center">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <div
+            class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0 text-primary shadow-sm">
+            <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">shield</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-[17px] text-on-surface tracking-tight truncate">Smishing Guard</span>
+              <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-primary/15 text-primary">AI</span>
+            </div>
+            <span id="header-subtitle" class="text-[12px] text-on-surface-variant truncate">Sms Inspection</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="flex-1 px-4 py-4 pb-28 flex flex-col gap-4">
+
+      <!-- ============================================================== -->
+      <!-- [탭 1] 문자 검사 화면 (#view-inspection) -->
+      <!-- ============================================================== -->
+      <div id="view-inspection" class="tab-view flex flex-col gap-4 transition-all">
+
+        <!-- 1. 문자 입력 섹션 (이미지/OCR 기능 제거, 문자 입력 중심 UI 정리) -->
+        <section id="input-section"
+          class="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 p-4 flex flex-col gap-4 relative overflow-hidden transition-all">
+          <!-- 섹션 헤더 -->
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-[22px]">manage_search</span>
+                <h2 class="font-bold text-[17px] text-on-surface">의심 문자 분석</h2>
+              </div>
+              <button id="btn-load-sample" type="button"
+                class="px-3 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[12px] font-semibold hover:bg-primary hover:text-on-primary active:scale-95 transition-all flex items-center gap-1 shadow-sm flex-shrink-0">
+                <span class="material-symbols-outlined text-[15px]">history_edu</span>
+                예시 불러오기
+              </button>
+            </div>
+            <p class="text-[12px] text-on-surface-variant leading-relaxed">수신된 의심 문자(SMS) 내용을 아래에 입력하거나 붙여넣으세요</p>
+          </div>
+
+          <!-- 텍스트 입력창 컨테이너 (크기 확대 및 모바일 터치/붙여넣기 편의성 개선) -->
+          <div
+            class="relative bg-surface-container-low rounded-xl p-3.5 border border-outline-variant/25 focus-within:border-primary/50 focus-within:bg-surface-container transition-all">
+            <textarea id="sms-input" rows="6" maxlength="1000"
+              placeholder="[Web발신] 국민건강보험 환급금 신청 안내, 택배 배송조회, 모바일 부고장 등 의심되는 문자 전체 내용을 붙여넣으세요..."
+              class="w-full min-h-[144px] bg-transparent text-[14px] leading-relaxed text-on-surface placeholder:text-on-surface-variant/55 resize-y outline-none"></textarea>
+
+            <div class="flex items-center justify-between pt-2.5 mt-1.5 border-t border-outline-variant/20">
+              <button id="btn-clear-text" type="button"
+                class="flex items-center gap-1 text-[12px] font-medium text-on-surface-variant hover:text-error transition-colors px-2 py-1 rounded-lg hover:bg-error-container/30">
+                <span class="material-symbols-outlined text-[15px]">backspace</span>
+                문자 지우기
+              </button>
+              <span id="char-counter" class="text-[11px] font-medium text-on-surface-variant/80">0 / 1000자</span>
+            </div>
+          </div>
+
+          <!-- 스미싱 검사 시작 버튼 (입력창 바로 아래 배치) -->
+          <button id="btn-start-inspection" type="button"
+            class="w-full h-13 py-3.5 rounded-xl bg-primary text-on-primary font-bold text-[15px] shadow-md hover:shadow-lg hover:bg-primary-container active:scale-[0.99] transition-all flex items-center justify-center gap-2 relative overflow-hidden group">
+            <span class="material-symbols-outlined text-[22px] transition-transform group-hover:scale-110"
+              style="font-variation-settings: 'FILL' 1;">verified_user</span>
+            <span id="scan-btn-text">스미싱 및 사기 위험도 검사하기</span>
+            <span id="scan-spinner"
+              class="hidden w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin ml-1"></span>
+          </button>
+        </section>
+
+        <!-- 2. 분석 진행 안내 (간이 로딩 배너) -->
+        <div id="loading-banner"
+          class="hidden bg-surface-container-lowest rounded-2xl shadow-sm border border-primary/20 p-5 flex flex-col items-center justify-center gap-3 text-center">
+          <div class="w-10 h-10 rounded-full border-3 border-primary/20 border-t-primary animate-spin"></div>
+          <div>
+            <h4 class="font-bold text-[15px] text-on-surface">스미싱 정밀 분석 중...</h4>
+            <p class="text-[12px] text-on-surface-variant mt-0.5">AI 문자 패턴 분석 및 포함된 URL 위험도를 확인하고 있습니다.</p>
+          </div>
+        </div>
+
+        <!-- 분석 실패 전용 결과 화면: 안전 판정과 시각적으로 구분 -->
+        <section id="analysis-failure-dashboard" role="alert" aria-live="assertive"
+          class="hidden flex flex-col gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2 text-slate-700">
+              <span class="material-symbols-outlined text-[22px]">error_outline</span>
+              <h2 class="text-[16px] font-bold">검사 결과</h2>
+            </div>
+            <span id="analysis-failure-badge"
+              class="inline-flex items-center gap-1 rounded-full bg-slate-200 px-3 py-1 text-[12px] font-bold text-slate-700">
+              <span class="material-symbols-outlined text-[16px]">error</span>
+              분석 실패
+            </span>
+          </div>
+          <div class="flex flex-col items-center gap-2 py-3 text-center">
+            <span class="material-symbols-outlined text-[44px] text-slate-500">cloud_off</span>
+            <p class="text-[17px] font-bold text-slate-800">위험도를 판단할 수 없습니다</p>
+            <p id="analysis-failure-description" class="text-[13px] leading-relaxed text-slate-600">
+              분석 결과를 확인할 수 없습니다. 잠시 후 다시 검사해 주세요.
+            </p>
+            <p class="text-[12px] text-slate-500">분석 실패는 안전 판정이 아닙니다.</p>
+          </div>
+          <button id="btn-retry-inspection" type="button"
+            class="flex w-full items-center justify-center gap-2 rounded-xl bg-slate-700 px-4 py-3 text-[14px] font-bold text-white hover:bg-slate-800 active:scale-[0.99] transition-all">
+            <span class="material-symbols-outlined text-[20px]">refresh</span>
+            다시 검사하기
+          </button>
+        </section>
+
+        <!-- 3. 검사 결과 대시보드 리포트 (초기 hidden) -->
+        <section id="result-dashboard" class="hidden flex flex-col gap-4 transition-all">
+
+          <!-- 1) 위험도 점수 및 최종 판정 + 2) 피싱 유사도/URL 위험 점수/분석 시간 -->
+          <div
+            class="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 p-4.5 flex flex-col gap-4 overflow-hidden relative">
+            <!-- 상단 배지 헤더 -->
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-error text-[22px]">crisis_alert</span>
+                <span class="font-bold text-[16px] text-on-surface">위험도 점수 및 최종 판정</span>
+              </div>
+
+              <!-- 위험 등급 배지 -->
+              <div id="risk-badge"
+                class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container text-[12px] font-bold shadow-sm transition-colors">
+                <span id="risk-badge-icon" class="material-symbols-outlined text-[16px]"
+                  style="font-variation-settings: 'FILL' 1;">warning</span>
+                <span id="risk-badge-text">고위험 (위험도 0%)</span>
+              </div>
+            </div>
+
+            <!-- 원형 SVG 게이지 & 점수 표시 -->
+            <div class="flex flex-col items-center justify-center py-2">
+              <div class="relative w-40 h-40 flex items-center justify-center">
+                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 160 160">
+                  <!-- 배경 원 -->
+                  <circle class="text-surface-container" cx="80" cy="80" fill="none" r="66" stroke="currentColor"
+                    stroke-width="12"></circle>
+                  <!-- 게이지 원 (둘레 ~ 414.7) -->
+                  <circle id="risk-gauge-circle" class="transition-all duration-1000 ease-out" cx="80" cy="80"
+                    fill="none" r="66" stroke="#ba1a1a" stroke-dasharray="414.7" stroke-dashoffset="414.7"
+                    stroke-linecap="round" stroke-width="12"></circle>
+                </svg>
+
+                <!-- 중앙 점수 텍스트 -->
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="risk-score-num" class="text-[34px] font-black text-error tracking-tight leading-none">0<span
+                      class="text-[18px] font-bold">%</span></span>
+                  <span id="risk-score-label" class="text-[11px] font-bold text-on-surface-variant mt-1">분석 대기</span>
+                </div>
+              </div>
+
+              <!-- 결론 텍스트 -->
+              <div class="mt-2 text-center flex flex-col items-center">
+                <span id="risk-title" class="font-bold text-[17px] text-error">판정 결과</span>
+                <p id="risk-description"
+                  class="text-[13px] text-on-surface-variant mt-1 max-w-xs text-center leading-relaxed">
+                  분석 상세 설명이 표시됩니다.
+                </p>
+              </div>
+            </div>
+
+            <!-- 2) 피싱 유사도, URL 위험 점수, 분석 시간 지표 -->
+            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant/20">
+              <div class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low">
+                <span class="text-[11px] text-on-surface-variant">피싱 유사도</span>
+                <span id="metric-similarity" class="font-bold text-[14px] text-error mt-0.5">0.0%</span>
+              </div>
+              <div class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low">
+                <span class="text-[11px] text-on-surface-variant">URL 위험 점수</span>
+                <span id="metric-server" class="font-bold text-[14px] text-error mt-0.5">0점</span>
+              </div>
+              <div class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low">
+                <span class="text-[11px] text-on-surface-variant">분석 시간</span>
+                <span id="metric-reports" class="font-bold text-[14px] text-on-surface mt-0.5">0ms</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3) AI 판정 근거 및 의심 요소 카드 -->
+          <div
+            class="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 p-4.5 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary text-[20px]">fact_check</span>
+                <h3 class="font-bold text-[15px] text-on-surface">AI 판정 근거 및 의심 요소 (<span
+                    id="risk-reasons-count">0</span>건)
+                </h3>
+              </div>
+              <span id="risk-reasons-badge"
+                class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-bold">주의
+                요망</span>
+            </div>
+
+            <!-- 동적으로 생성되는 의심 요소 리스트 -->
+            <div id="risk-reasons-list" class="flex flex-col gap-2.5">
+              <!-- JS가 채워넣음 -->
+            </div>
+          </div>
+
+          <!-- 4) 탐지된 URL 상세 카드 (URL이 있는 경우 표시) -->
+          <div id="detected-urls-section"
+            class="bg-error-container/25 rounded-2xl p-4.5 flex flex-col gap-2.5 border border-error/20 shadow-sm relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-error text-[20px]"
+                  style="font-variation-settings: 'FILL' 1;">link</span>
+                <h3 class="font-bold text-[15px] text-error">탐지된 URL 상세</h3>
+              </div>
+              <span class="text-[11px] font-bold text-on-error-container bg-error-container px-2 py-0.5 rounded-full">직접
+                접속 주의</span>
+            </div>
+
+            <!-- URL 표시 및 복사 버튼 -->
+            <div
+              class="bg-surface-container-lowest p-2.5 rounded-xl border border-error/20 shadow-sm flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="material-symbols-outlined text-error text-[18px] flex-shrink-0">dangerous</span>
+                <span id="detected-url-text"
+                  class="text-[12px] font-mono font-medium text-error truncate select-all"></span>
+              </div>
+              <button id="btn-copy-url" type="button"
+                class="px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-surface-container-highest text-on-surface text-[11px] font-medium flex-shrink-0 flex items-center gap-1 transition-colors">
+                <span class="material-symbols-outlined text-[14px]">content_copy</span>
+                <span id="btn-copy-text">복사</span>
+              </button>
+            </div>
+
+            <!-- 위협 태그 목록 -->
+            <div id="detected-url-tags" class="flex flex-wrap gap-1.5 pt-0.5">
+              <!-- JS가 채워넣음 -->
+            </div>
+          </div>
+
+          <!-- 5) 사용자 권장 대응 방법 카드 -->
+          <div
+            class="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 p-4.5 flex flex-col gap-3">
+            <div class="flex items-center gap-2">
+              <span class="material-symbols-outlined text-primary text-[20px]">shield</span>
+              <h3 class="font-bold text-[15px] text-on-surface">사용자 권장 대응 방법</h3>
+            </div>
+
+            <div id="action-guidelines-list" class="flex flex-col gap-2.5">
+              <!-- JS가 채워넣음 -->
+            </div>
+
+            <!-- 결과 공유 버튼 -->
+            <div class="pt-1">
+              <button id="btn-share-result" type="button"
+                class="w-full py-2.5 px-3 rounded-xl bg-surface-container-highest text-on-surface text-[13px] font-bold hover:bg-surface-container active:scale-[0.99] transition-all flex items-center justify-center gap-1.5 shadow-sm">
+                <span class="material-symbols-outlined text-[18px]">share</span>
+                <span>결과 공유하기</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- ============================================================== -->
+      <!-- [탭 2] 탐지 내역 화면 (#view-history) -->
+      <!-- ============================================================== -->
+      <div id="view-history" class="tab-view hidden flex flex-col gap-4 transition-all">
+
+        <!-- 상단 안심 보호 통계 벤토 -->
+        <section class="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-1.5">
+              <div class="w-2.5 h-2.5 rounded-full bg-primary animate-pulse"></div>
+              <span class="font-bold text-[15px] text-on-surface">실시간 안심 보호 현황</span>
+            </div>
+            <span class="text-[12px] text-on-surface-variant">최근 30일 기준</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 pt-1">
+            <div class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low">
+              <span class="text-[11px] text-on-surface-variant mb-0.5">총 검사</span>
+              <div class="flex items-baseline gap-0.5">
+                <span id="stat-total-count" class="font-black text-[20px] text-on-surface">0</span>
+                <span class="text-[11px] text-on-surface-variant">건</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-error-container/50">
+              <span class="text-[11px] text-tertiary mb-0.5 font-medium">차단 위협</span>
+              <div class="flex items-baseline gap-0.5">
+                <span id="stat-threat-count" class="font-black text-[20px] text-error">0</span>
+                <span class="text-[11px] text-error font-medium">건</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-secondary-container/50">
+              <span class="text-[11px] text-on-secondary-container mb-0.5 font-medium">안전 확인</span>
+              <div class="flex items-baseline gap-0.5">
+                <span id="stat-safe-count" class="font-black text-[20px] text-primary">0</span>
+                <span class="text-[11px] text-primary font-medium">건</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 pt-2 border-t border-outline-variant/20">
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-[11px] text-on-surface-variant">위협 차단 성공률</span>
+              <span id="stat-defense-rate" class="text-[11px] text-primary font-bold">100% 무해화</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden flex">
+              <div id="stat-bar-safe" class="h-full bg-primary transition-all duration-500" style="width: 100%;"></div>
+              <div id="stat-bar-threat" class="h-full bg-error transition-all duration-500" style="width: 0%;"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 검색 & 정렬 바 -->
+        <section class="space-y-2.5">
+          <div class="flex items-center gap-2">
+            <div
+              class="relative flex-1 flex items-center bg-surface-container-lowest rounded-xl shadow-sm px-3 py-2 border border-outline-variant/30">
+              <span class="material-symbols-outlined text-outline text-[20px] mr-2">search</span>
+              <input id="smsSearchInput" type="text" placeholder="발신번호, 키워드 검색"
+                class="w-full bg-transparent text-[13px] text-on-surface placeholder:text-outline focus:outline-none">
+              <button id="clearSearchBtn" class="hidden text-outline hover:text-on-surface p-1">
+                <span class="material-symbols-outlined text-[16px]">close</span>
+              </button>
+            </div>
+            <button id="sortToggleBtn"
+              class="flex items-center gap-1 bg-surface-container-lowest rounded-xl shadow-sm px-3 py-2 text-on-surface-variant border border-outline-variant/30 active:bg-surface-container-high transition-colors">
+              <span class="material-symbols-outlined text-[18px]">swap_vert</span>
+              <span class="text-[12px] font-medium">최신순</span>
+            </button>
+          </div>
+
+          <!-- 필터 칩 목록 -->
+          <div id="filterChipContainer" class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button
+              class="filter-chip active-chip px-3 py-1.5 rounded-full text-[12px] font-semibold bg-primary text-on-primary transition-all shadow-sm flex items-center gap-1 whitespace-nowrap"
+              data-filter="all">
+              <span>전체</span>
+              <span id="filter-count-all" class="text-[10px] opacity-80">0</span>
+            </button>
+            <button
+              class="filter-chip px-3 py-1.5 rounded-full text-[12px] font-medium bg-surface-container-lowest text-on-surface-variant border border-outline-variant/30 hover:bg-surface-container transition-all shadow-sm flex items-center gap-1 whitespace-nowrap"
+              data-filter="high">
+              <span class="w-2 h-2 rounded-full bg-error inline-block"></span>
+              <span>고위험/차단</span>
+              <span id="filter-count-high" class="text-[10px] opacity-70">0</span>
+            </button>
+            <button
+              class="filter-chip px-3 py-1.5 rounded-full text-[12px] font-medium bg-surface-container-lowest text-on-surface-variant border border-outline-variant/30 hover:bg-surface-container transition-all shadow-sm flex items-center gap-1 whitespace-nowrap"
+              data-filter="warning">
+              <span class="w-2 h-2 rounded-full bg-tertiary-container inline-block"></span>
+              <span>주의</span>
+              <span id="filter-count-warning" class="text-[10px] opacity-70">0</span>
+            </button>
+            <button
+              class="filter-chip px-3 py-1.5 rounded-full text-[12px] font-medium bg-surface-container-lowest text-on-surface-variant border border-outline-variant/30 hover:bg-surface-container transition-all shadow-sm flex items-center gap-1 whitespace-nowrap"
+              data-filter="safe">
+              <span class="w-2 h-2 rounded-full bg-primary inline-block"></span>
+              <span>안전</span>
+              <span id="filter-count-safe" class="text-[10px] opacity-70">0</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 탐지 내역 카드 리스트 (동적 렌더링) -->
+        <section id="historyCardList" class="space-y-3">
+          <!-- JS가 localStorage 데이터를 기반으로 카드를 동적 생성합니다 -->
+        </section>
+
+        <!-- 검색 결과 없음 표시 -->
+        <div id="emptyResultView" class="hidden py-12 flex-col items-center justify-center text-center">
+          <div
+            class="w-16 h-16 rounded-full bg-surface-container-high flex items-center justify-center mb-3 text-outline">
+            <span class="material-symbols-outlined text-[32px]">manage_search</span>
+          </div>
+          <p id="emptyResultTitle" class="font-bold text-[15px] text-on-surface mb-1">탐지된 내역이 없습니다</p>
+          <p id="emptyResultDesc" class="text-[12px] text-on-surface-variant">의심 문자를 검사하면 이곳에 실시간 분석 기록이 누적됩니다.</p>
+        </div>
+
+        <!-- 하단 유틸리티 액션 -->
+        <div
+          class="flex items-center justify-between gap-2 p-2.5 bg-surface-container-low rounded-xl border border-outline-variant/30">
+          <button id="exportHistoryBtn"
+            class="flex-1 py-2 px-3 rounded-lg bg-surface-container-lowest text-on-surface text-[12px] font-medium hover:bg-surface-container transition-all flex items-center justify-center gap-1 shadow-sm">
+            <span class="material-symbols-outlined text-[16px] text-primary">download</span>
+            <span>내역 리포트 내보내기</span>
+          </button>
+          <button id="clearAllBtn"
+            class="py-2 px-3 rounded-lg text-tertiary hover:bg-error-container/40 text-[12px] font-medium transition-colors flex items-center justify-center gap-1">
+            <span class="material-symbols-outlined text-[16px]">delete_sweep</span>
+            <span>기록 비우기</span>
+          </button>
+        </div>
+
+      </div>
+
+      <!-- ============================================================== -->
+      <!-- [탭 3] 설정 화면 (#view-settings) -->
+      <!-- ============================================================== -->
+      <div id="view-settings" class="tab-view hidden flex flex-col gap-4 transition-all">
+
+        <!-- 헤더 타이틀 -->
+        <div class="flex flex-col">
+          <h2 class="font-bold text-[17px] text-on-surface">보안 환경 설정</h2>
+          <p class="text-[12px] text-on-surface-variant">스미싱 및 악성 피싱 위협으로부터 안전하게 보호합니다</p>
+        </div>
+
+        <!-- 알림 및 피드백 설정 카드 -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-1.5 px-1">
+            <span class="material-symbols-outlined text-secondary text-[19px]">notifications_active</span>
+            <span class="font-bold text-[14px] text-on-surface">알림 및 피드백 설정</span>
+          </div>
+
+          <div
+            class="flex flex-col rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30 divide-y divide-outline-variant/20 overflow-hidden">
+            <!-- 검사 완료 진동 -->
+            <div class="flex items-center justify-between p-3.5 hover:bg-surface-container-low/40 transition-colors">
+              <div class="flex items-start gap-3 pr-2 flex-1 min-w-0">
+                <div
+                  class="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center flex-shrink-0 mt-0.5 text-secondary">
+                  <span class="material-symbols-outlined text-[18px]">vibration</span>
+                </div>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-bold text-[13px] text-on-surface">검사 완료 진동</span>
+                  <span class="text-[11px] text-on-surface-variant">문자 검사 완료 시 짧은 진동으로 알림</span>
+                </div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer flex-shrink-0">
+                <input id="toggle-completion-vibrate" type="checkbox" checked data-setting="completionVibrate"
+                  class="sr-only peer setting-toggle">
+                <div
+                  class="w-[52px] h-[32px] bg-surface-container-high peer-focus:outline-none rounded-full peer peer-checked:bg-primary-container transition-colors duration-200 ease-in-out">
+                </div>
+                <div
+                  class="absolute left-1 top-1 bg-surface-container-lowest w-6 h-6 rounded-full transition-transform duration-200 ease-in-out peer-checked:translate-x-5 shadow-sm">
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 고객 지원 및 정보 -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-1.5 px-1">
+            <span class="material-symbols-outlined text-secondary text-[19px]">help_center</span>
+            <span class="font-bold text-[14px] text-on-surface">고객 지원 및 정보</span>
+          </div>
+
+          <div
+            class="flex flex-col rounded-2xl bg-surface-container-lowest shadow-sm border border-outline-variant/30 divide-y divide-outline-variant/20 overflow-hidden">
+            <!-- 긴급 신고 안내 카드 -->
+            <a href="tel:118"
+              class="flex items-center justify-between p-3.5 bg-tertiary-fixed/30 hover:bg-tertiary-fixed/50 transition-colors">
+              <div class="flex items-center gap-3 min-w-0">
+                <div
+                  class="w-9 h-9 rounded-full bg-tertiary-container text-on-tertiary flex items-center justify-center flex-shrink-0">
+                  <span class="material-symbols-outlined text-[20px]">emergency</span>
+                </div>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-bold text-[13px] text-tertiary">스미싱 긴급 신고 안내</span>
+                  <span class="text-[11px] text-on-surface-variant">한국인터넷진흥원 (118) / 경찰청 (182)</span>
+                </div>
+              </div>
+              <div class="w-7 h-7 rounded-full bg-tertiary-container/20 text-tertiary flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]">call</span>
+              </div>
+            </a>
+
+            <!-- 앱 버전 -->
+            <div class="flex items-center justify-between p-3.5">
+              <div class="flex items-center gap-3">
+                <span class="material-symbols-outlined text-on-surface-variant text-[20px]">info</span>
+                <span class="font-bold text-[13px] text-on-surface">앱 버전</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[12px] text-on-surface-variant">v2.4.0</span>
+                <span
+                  class="inline-flex px-1.5 py-0.5 rounded text-[10px] font-semibold bg-surface-container text-on-surface-variant">최신버전</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+
+    <!-- 토스트 알림 팝업 -->
+    <div id="toastNotification"
+      class="fixed bottom-24 left-1/2 -translate-x-1/2 bg-inverse-surface text-inverse-on-surface px-4 py-2 rounded-full text-[12px] font-medium shadow-xl pointer-events-none opacity-0 transition-opacity duration-300 z-50 flex items-center gap-1.5">
+      <span class="material-symbols-outlined text-[17px] text-primary-fixed">check_circle</span>
+      <span id="toastMessage">작업이 완료되었습니다.</span>
+    </div>
+
+    <!-- 하단 고정 내비게이션 바 (3개 탭: 문자 검사, 탐지 내역, 설정) -->
+    <nav
+      class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-40 pb-safe bg-surface/90 backdrop-blur-xl border-t border-outline-variant/40 shadow-lg">
+      <div class="grid grid-cols-3 items-center h-16 px-2">
+        <!-- 탭 1: 문자 검사 -->
+        <a href="#" data-tab="inspection"
+          class="nav-tab active flex flex-col items-center justify-center min-w-[44px] min-h-[44px] py-1 text-primary transition-colors">
+          <span class="material-symbols-outlined text-[24px]"
+            style="font-variation-settings: 'FILL' 1;">mark_chat_unread</span>
+          <span class="text-[11px] font-semibold mt-0.5">문자 검사</span>
+        </a>
+
+        <!-- 탭 2: 탐지 내역 -->
+        <a href="#" data-tab="history"
+          class="nav-tab flex flex-col items-center justify-center min-w-[44px] min-h-[44px] py-1 text-on-surface-variant hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[24px]">shield_with_heart</span>
+          <span class="text-[11px] font-medium mt-0.5">탐지 내역</span>
+        </a>
+
+        <!-- 탭 3: 설정 -->
+        <a href="#" data-tab="settings"
+          class="nav-tab flex flex-col items-center justify-center min-w-[44px] min-h-[44px] py-1 text-on-surface-variant hover:text-on-surface transition-colors">
+          <span class="material-symbols-outlined text-[24px]">settings</span>
+          <span class="text-[11px] font-medium mt-0.5">설정</span>
+        </a>
+      </div>
+    </nav>
+
+  </div>
+
+  <!-- JavaScript 파일 연결 -->
+  <script src="script.js"></script>
+</body>
+
+</html>

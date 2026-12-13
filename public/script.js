@@ -102,15 +102,13 @@ const resultDashboard = document.getElementById("result-dashboard");
 const riskBadge = document.getElementById("risk-badge");
 const riskBadgeText = document.getElementById("risk-badge-text");
 const riskBadgeIcon = document.getElementById("risk-badge-icon");
-const riskGaugeCircle = document.getElementById("risk-gauge-circle");
+const verdictCircle = document.getElementById("verdict-circle");
+const verdictCircleIcon = document.getElementById("verdict-circle-icon");
 const riskScoreNum = document.getElementById("risk-score-num");
 const riskScoreLabel = document.getElementById("risk-score-label");
 const riskTitle = document.getElementById("risk-title");
 const riskDescription = document.getElementById("risk-description");
 
-const metricSimilarity = document.getElementById("metric-similarity");
-const metricServer = document.getElementById("metric-server");
-const metricReports = document.getElementById("metric-reports");
 
 const riskReasonsCount = document.getElementById("risk-reasons-count");
 const riskReasonsBadge = document.getElementById("risk-reasons-badge");
@@ -367,6 +365,8 @@ function convertBackendResult(data) {
   const urlScore = typeof data?.url_score === "number" ? data.url_score : 0;
   const rawScore = Math.max(mlProb, urlScore);
   const risk_score = Math.min(100, Math.max(0, Math.round(rawScore)));
+  // URL 점수는 중앙 게이지의 독립 지표이며 최종 판정(verdict)과 별개입니다.
+  const url_score = Math.min(100, Math.max(0, urlScore));
 
   // 3. verdict_detail: 결과 설명(verdict_desc)에 사용 및 reasons에 추가
   const verdict_desc = data?.verdict_detail || (
@@ -433,13 +433,8 @@ function convertBackendResult(data) {
           tags.push({ icon: "warning", text: rf, isDanger: true });
         });
       }
-      if (typeof u.risk_score === "number") {
-        tags.push({
-          icon: "speed",
-          text: `URL 위험도: ${u.risk_score}점`,
-          isDanger: u.risk_score >= 50
-        });
-      }
+      // 개별 URL 점수는 내부 분석 데이터로만 보관하고 사용자 화면에는 표시하지 않습니다.
+      // 위험 요인은 위의 risk_factors 태그로 계속 설명합니다.
 
       detected_urls.push({
         url: u.original_url || u.final_url || "의심 링크",
@@ -451,7 +446,7 @@ function convertBackendResult(data) {
 
   // 6. metrics 변환
   // similarity: ml_probability
-  // server: url_score
+  // URL 점수는 하단 개별 지표에 표시
   // reports: response_time_ms
   const metrics = {
     similarity: `${mlProb.toFixed(1)}%`,
@@ -466,6 +461,7 @@ function convertBackendResult(data) {
 
   return {
     risk_score,
+    url_score,
     risk_level,
     level_label,
     verdict_title,
@@ -495,7 +491,7 @@ btnStartInspection.addEventListener("click", async () => {
 
   // 문자가 입력되지 않은 경우
   if (!text) {
-    alert("검사할 문자 메시지 내용을 입력해주세요.");
+    alert("검사할 의심 문자 또는 URL을 입력해 주세요.");
     smsInput.focus();
     return;
   }
@@ -614,79 +610,69 @@ function triggerCompletionVibration() {
 // ========================================
 
 function displayResult(data) {
-  const score = data.risk_score;
-
-  // 원형 게이지 계산 (둘레 ~ 414.7)
-  const circumference = 414.7;
-  const offset = circumference * (1 - score / 100);
-  riskGaugeCircle.style.strokeDasharray = `${circumference}`;
-  riskGaugeCircle.style.strokeDashoffset = `${offset}`;
-
-  riskScoreNum.innerHTML = `${score}<span class="text-[18px] font-bold">%</span>`;
-  riskScoreLabel.textContent = data.level_label || (score >= 80 ? "치명적 위협" : score >= 40 ? "의심 주의" : "정상 안전");
+  // 최종 판정은 백엔드 verdict에서 변환된 risk_level을 그대로 표시합니다.
+  // 피싱 유사도·URL 점수·분석 시간은 유지하되 일반 사용자 화면에는 노출하지 않습니다.
   riskTitle.textContent = data.verdict_title;
   riskDescription.textContent = data.verdict_desc;
 
-  applyRiskTheme(data.risk_level, score);
+  applyRiskTheme(data.risk_level);
 
-  if (data.metrics) {
-    metricSimilarity.textContent = data.metrics.similarity;
-    metricServer.textContent = data.metrics.server;
-    metricReports.textContent = data.metrics.reports;
-  }
 
   renderReasons(data.reasons, data.risk_level);
-  renderDetectedUrls(data.detected_urls);
+  renderDetectedUrls(data.detected_urls, data.risk_level);
   renderActionGuidelines(data.guidelines);
 
   resultDashboard.classList.remove("hidden");
   resultDashboard.classList.add("animate-fade-in");
 }
 
-function applyRiskTheme(level, score) {
+function applyRiskTheme(level) {
   riskBadge.className = "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-bold shadow-sm transition-colors";
+  verdictCircle.className = "w-40 h-40 rounded-full border-[10px] bg-white flex flex-col items-center justify-center gap-1 transition-colors duration-300";
+  riskScoreLabel.textContent = "최종 문자 판정";
 
   if (level === "high") {
-    riskGaugeCircle.setAttribute("stroke", "#ba1a1a");
-    riskScoreNum.className = "text-[34px] font-black text-error tracking-tight leading-none";
+    verdictCircle.classList.add("border-red-500");
+    verdictCircleIcon.className = "material-symbols-outlined text-[27px] text-error";
+    verdictCircleIcon.textContent = "warning";
+    riskScoreNum.textContent = "고위험";
+    riskScoreNum.className = "text-[29px] font-black text-error tracking-tight leading-none";
     riskTitle.className = "font-bold text-[17px] text-error";
-    if (metricSimilarity) metricSimilarity.className = "font-bold text-[14px] text-error mt-0.5";
-    if (metricServer) metricServer.className = "font-bold text-[14px] text-error mt-0.5";
 
     riskBadge.classList.add("bg-error-container", "text-on-error-container");
     riskBadgeIcon.className = "material-symbols-outlined text-error text-[16px]";
     riskBadgeIcon.textContent = "warning";
-    riskBadgeText.textContent = `고위험 (위험도 ${score}%)`;
+    riskBadgeText.textContent = "고위험";
 
     riskReasonsBadge.className = "px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-bold";
     riskReasonsBadge.textContent = "주의 요망";
-
   } else if (level === "medium") {
-    riskGaugeCircle.setAttribute("stroke", "#d97706");
-    riskScoreNum.className = "text-[34px] font-black text-amber-600 tracking-tight leading-none";
+    verdictCircle.classList.add("border-amber-500");
+    verdictCircleIcon.className = "material-symbols-outlined text-[27px] text-amber-600";
+    verdictCircleIcon.textContent = "help";
+    riskScoreNum.textContent = "주의";
+    riskScoreNum.className = "text-[29px] font-black text-amber-600 tracking-tight leading-none";
     riskTitle.className = "font-bold text-[17px] text-amber-600";
-    if (metricSimilarity) metricSimilarity.className = "font-bold text-[14px] text-amber-600 mt-0.5";
-    if (metricServer) metricServer.className = "font-bold text-[14px] text-amber-600 mt-0.5";
 
     riskBadge.classList.add("bg-amber-100", "text-amber-800");
     riskBadgeIcon.className = "material-symbols-outlined text-amber-600 text-[16px]";
     riskBadgeIcon.textContent = "help";
-    riskBadgeText.textContent = `주의 (위험도 ${score}%)`;
+    riskBadgeText.textContent = "주의";
 
     riskReasonsBadge.className = "px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold";
     riskReasonsBadge.textContent = "확인 요망";
-
   } else {
-    riskGaugeCircle.setAttribute("stroke", "#10b981");
-    riskScoreNum.className = "text-[34px] font-black text-emerald-600 tracking-tight leading-none";
+    verdictCircle.classList.add("border-emerald-500");
+    verdictCircleIcon.className = "material-symbols-outlined text-[27px] text-emerald-600";
+    verdictCircleIcon.textContent = "verified";
+    riskScoreNum.textContent = "안전";
+    riskScoreNum.className = "text-[29px] font-black text-emerald-600 tracking-tight leading-none";
     riskTitle.className = "font-bold text-[17px] text-emerald-600";
-    if (metricSimilarity) metricSimilarity.className = "font-bold text-[14px] text-emerald-600 mt-0.5";
-    if (metricServer) metricServer.className = "font-bold text-[14px] text-emerald-600 mt-0.5";
 
     riskBadge.classList.add("bg-emerald-100", "text-emerald-800");
     riskBadgeIcon.className = "material-symbols-outlined text-emerald-600 text-[16px]";
     riskBadgeIcon.textContent = "verified";
-    riskBadgeText.textContent = `안전 (위험도 ${score}%)`;
+    riskBadgeText.textContent = "안전";
 
     riskReasonsBadge.className = "px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold";
     riskReasonsBadge.textContent = "위협 없음";
@@ -746,34 +732,84 @@ function renderReasons(reasons, level) {
   });
 }
 
-function renderDetectedUrls(urls) {
+function renderDetectedUrls(urls, level) {
   if (!urls || urls.length === 0) {
     detectedUrlsSection.classList.add("hidden");
     rawDetectedUrl = "";
     return;
   }
 
-  detectedUrlsSection.classList.remove("hidden");
+  // URL 카드 색상은 백엔드 최종 판정(안전/주의/위험)을 따릅니다.
+  // URL 점수만으로 최종 판정을 다시 계산하지 않습니다.
+  const themes = {
+    low: {
+      section: "bg-emerald-50 border-emerald-200",
+      text: "text-emerald-700",
+      status: "bg-emerald-100 text-emerald-800",
+      statusLabel: "안전 판정",
+      innerBorder: "border-emerald-200",
+      tag: "bg-emerald-100 text-emerald-800 border-emerald-200",
+      icon: "verified"
+    },
+    medium: {
+      section: "bg-amber-50 border-amber-200",
+      text: "text-amber-700",
+      status: "bg-amber-100 text-amber-800",
+      statusLabel: "주의 판정",
+      innerBorder: "border-amber-200",
+      tag: "bg-amber-100 text-amber-800 border-amber-200",
+      icon: "warning"
+    },
+    high: {
+      section: "bg-red-50 border-red-200",
+      text: "text-red-700",
+      status: "bg-red-100 text-red-800",
+      statusLabel: "직접 접속 주의",
+      innerBorder: "border-red-200",
+      tag: "bg-red-100 text-red-800 border-red-200",
+      icon: "dangerous"
+    }
+  };
+  const theme = themes[level] || themes.medium;
+  const commonSection = "rounded-2xl p-4.5 flex flex-col gap-2.5 border shadow-sm relative overflow-hidden";
+  detectedUrlsSection.className = `${commonSection} ${theme.section}`;
+
+  const heading = document.getElementById("detected-url-heading");
+  const headingIcon = document.getElementById("detected-url-heading-icon");
+  const status = document.getElementById("detected-url-status");
+  const urlContainer = document.getElementById("detected-url-container");
+  const linkIcon = document.getElementById("detected-url-link-icon");
+  if (heading) heading.className = `font-bold text-[15px] ${theme.text}`;
+  if (headingIcon) headingIcon.className = `material-symbols-outlined text-[20px] ${theme.text}`;
+  if (status) {
+    status.textContent = theme.statusLabel;
+    status.className = `text-[11px] font-bold px-2 py-0.5 rounded-full ${theme.status}`;
+  }
+  if (urlContainer) {
+    urlContainer.className = `bg-surface-container-lowest p-2.5 rounded-xl border shadow-sm flex items-center justify-between gap-2 ${theme.innerBorder}`;
+  }
+  if (linkIcon) {
+    linkIcon.textContent = theme.icon;
+    linkIcon.className = `material-symbols-outlined text-[18px] flex-shrink-0 ${theme.text}`;
+  }
+  detectedUrlText.className = `text-[12px] font-mono font-medium truncate select-all ${theme.text}`;
 
   const first = urls[0];
   const urlDisplay = typeof first === "object" ? first.url : first;
   rawDetectedUrl = typeof first === "object" ? (first.rawUrl || first.url) : first;
-
   detectedUrlText.textContent = urlDisplay;
   detectedUrlTags.replaceChildren();
 
   if (typeof first === "object" && Array.isArray(first.tags)) {
     first.tags.forEach((t) => {
       const badge = document.createElement("span");
-      if (t.isDanger) {
-        badge.className = "px-2 py-0.5 rounded-full bg-error text-on-error text-[11px] font-semibold flex items-center gap-1 shadow-sm";
-      } else {
-        badge.className = "px-2 py-0.5 rounded-full bg-surface-container-lowest text-on-surface-variant text-[11px] font-medium flex items-center gap-1 shadow-sm border border-outline-variant/30";
-      }
-      badge.innerHTML = `
-        <span class="material-symbols-outlined text-[13px]">${t.icon || "info"}</span>
-        <span>${t.text}</span>
-      `;
+      badge.className = `px-2 py-0.5 rounded-full text-[11px] font-medium flex items-center gap-1 shadow-sm border ${theme.tag}`;
+      const icon = document.createElement("span");
+      icon.className = "material-symbols-outlined text-[13px]";
+      icon.textContent = t.icon || "info";
+      const label = document.createElement("span");
+      label.textContent = t.text || "";
+      badge.append(icon, label);
       detectedUrlTags.appendChild(badge);
     });
   }
@@ -1065,18 +1101,18 @@ function renderHistoryList() {
     let barColor = "bg-primary";
     let badgeBg = "bg-emerald-100 text-emerald-800";
     let badgeIcon = "verified_user";
-    let badgeLabel = `정상안전 ${item.score}%`;
+    let badgeLabel = "안전";
 
     if (item.type === "high") {
       barColor = "bg-error";
       badgeBg = "bg-error-container text-on-error-container";
       badgeIcon = "gpp_bad";
-      badgeLabel = `고위험 ${item.score}%`;
+      badgeLabel = "고위험";
     } else if (item.type === "warning") {
       barColor = "bg-amber-500";
       badgeBg = "bg-amber-100 text-amber-800";
       badgeIcon = "warning";
-      badgeLabel = `주의 ${item.score}%`;
+      badgeLabel = "주의";
     }
 
     const tagsHtml = (item.tags || []).map((t, idx) => {

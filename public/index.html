@@ -163,14 +163,13 @@
                 예시 불러오기
               </button>
             </div>
-            <p class="text-[12px] text-on-surface-variant leading-relaxed">수신된 의심 문자(SMS) 내용을 아래에 입력하거나 붙여넣으세요</p>
+            <p class="text-[12px] text-on-surface-variant leading-relaxed">의심 문자나 URL 내용을 입력하세요</p>
           </div>
 
           <!-- 텍스트 입력창 컨테이너 (크기 확대 및 모바일 터치/붙여넣기 편의성 개선) -->
           <div
             class="relative bg-surface-container-low rounded-xl p-3.5 border border-outline-variant/25 focus-within:border-primary/50 focus-within:bg-surface-container transition-all">
-            <textarea id="sms-input" rows="6" maxlength="1000"
-              placeholder="[Web발신] 국민건강보험 환급금 신청 안내, 택배 배송조회, 모바일 부고장 등 의심되는 문자 전체 내용을 붙여넣으세요..."
+            <textarea id="sms-input" rows="6" maxlength="1000" placeholder="의심 문자 내용 또는 URL을 입력하거나 붙여넣으세요..."
               class="w-full min-h-[144px] bg-transparent text-[14px] leading-relaxed text-on-surface placeholder:text-on-surface-variant/55 resize-y outline-none"></textarea>
 
             <div class="flex items-center justify-between pt-2.5 mt-1.5 border-t border-outline-variant/20">
@@ -236,14 +235,14 @@
         <!-- 3. 검사 결과 대시보드 리포트 (초기 hidden) -->
         <section id="result-dashboard" class="hidden flex flex-col gap-4 transition-all">
 
-          <!-- 1) 위험도 점수 및 최종 판정 + 2) 피싱 유사도/URL 위험 점수/분석 시간 -->
+          <!-- 최종 판정 강조: 일반 사용자에게 상세 분석 수치는 노출하지 않음 -->
           <div
             class="bg-surface-container-lowest rounded-2xl shadow-sm border border-outline-variant/30 p-4.5 flex flex-col gap-4 overflow-hidden relative">
             <!-- 상단 배지 헤더 -->
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-error text-[22px]">crisis_alert</span>
-                <span class="font-bold text-[16px] text-on-surface">위험도 점수 및 최종 판정</span>
+                <span class="material-symbols-outlined text-primary text-[22px]">verified_user</span>
+                <span class="font-bold text-[16px] text-on-surface">최종 판정 및 분석 결과</span>
               </div>
 
               <!-- 위험 등급 배지 -->
@@ -251,29 +250,20 @@
                 class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container text-[12px] font-bold shadow-sm transition-colors">
                 <span id="risk-badge-icon" class="material-symbols-outlined text-[16px]"
                   style="font-variation-settings: 'FILL' 1;">warning</span>
-                <span id="risk-badge-text">고위험 (위험도 0%)</span>
+                <span id="risk-badge-text">고위험</span>
               </div>
             </div>
 
-            <!-- 원형 SVG 게이지 & 점수 표시 -->
+            <!-- 중앙 원형은 수치 게이지가 아닌 최종 판정 표시: %나 점수로 오인 방지 -->
             <div class="flex flex-col items-center justify-center py-2">
-              <div class="relative w-40 h-40 flex items-center justify-center">
-                <svg class="w-full h-full transform -rotate-90" viewBox="0 0 160 160">
-                  <!-- 배경 원 -->
-                  <circle class="text-surface-container" cx="80" cy="80" fill="none" r="66" stroke="currentColor"
-                    stroke-width="12"></circle>
-                  <!-- 게이지 원 (둘레 ~ 414.7) -->
-                  <circle id="risk-gauge-circle" class="transition-all duration-1000 ease-out" cx="80" cy="80"
-                    fill="none" r="66" stroke="#ba1a1a" stroke-dasharray="414.7" stroke-dashoffset="414.7"
-                    stroke-linecap="round" stroke-width="12"></circle>
-                </svg>
-
-                <!-- 중앙 점수 텍스트 -->
-                <div class="absolute inset-0 flex flex-col items-center justify-center">
-                  <span id="risk-score-num" class="text-[34px] font-black text-error tracking-tight leading-none">0<span
-                      class="text-[18px] font-bold">%</span></span>
-                  <span id="risk-score-label" class="text-[11px] font-bold text-on-surface-variant mt-1">분석 대기</span>
-                </div>
+              <div id="verdict-circle"
+                class="w-40 h-40 rounded-full border-[10px] border-slate-200 bg-white flex flex-col items-center justify-center gap-1 transition-colors duration-300"
+                role="status" aria-label="최종 판정">
+                <span id="verdict-circle-icon" class="material-symbols-outlined text-[27px] text-slate-500"
+                  style="font-variation-settings: 'FILL' 1;">help</span>
+                <span id="risk-score-num" class="text-[29px] font-black text-slate-600 tracking-tight leading-none">분석
+                  대기</span>
+                <span id="risk-score-label" class="text-[11px] font-bold text-on-surface-variant mt-1">최종 문자 판정</span>
               </div>
 
               <!-- 결론 텍스트 -->
@@ -286,21 +276,7 @@
               </div>
             </div>
 
-            <!-- 2) 피싱 유사도, URL 위험 점수, 분석 시간 지표 -->
-            <div class="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant/20">
-              <div class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low">
-                <span class="text-[11px] text-on-surface-variant">피싱 유사도</span>
-                <span id="metric-similarity" class="font-bold text-[14px] text-error mt-0.5">0.0%</span>
-              </div>
-              <div class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low">
-                <span class="text-[11px] text-on-surface-variant">URL 위험 점수</span>
-                <span id="metric-server" class="font-bold text-[14px] text-error mt-0.5">0점</span>
-              </div>
-              <div class="flex flex-col items-center justify-center p-2.5 rounded-xl bg-surface-container-low">
-                <span class="text-[11px] text-on-surface-variant">분석 시간</span>
-                <span id="metric-reports" class="font-bold text-[14px] text-on-surface mt-0.5">0ms</span>
-              </div>
-            </div>
+
           </div>
 
           <!-- 3) AI 판정 근거 및 의심 요소 카드 -->
@@ -329,19 +305,21 @@
             class="bg-error-container/25 rounded-2xl p-4.5 flex flex-col gap-2.5 border border-error/20 shadow-sm relative overflow-hidden">
             <div class="flex items-center justify-between">
               <div class="flex items-center gap-1.5">
-                <span class="material-symbols-outlined text-error text-[20px]"
+                <span id="detected-url-heading-icon" class="material-symbols-outlined text-error text-[20px]"
                   style="font-variation-settings: 'FILL' 1;">link</span>
-                <h3 class="font-bold text-[15px] text-error">탐지된 URL 상세</h3>
+                <h3 id="detected-url-heading" class="font-bold text-[15px] text-error">탐지된 URL 상세</h3>
               </div>
-              <span class="text-[11px] font-bold text-on-error-container bg-error-container px-2 py-0.5 rounded-full">직접
+              <span id="detected-url-status"
+                class="text-[11px] font-bold text-on-error-container bg-error-container px-2 py-0.5 rounded-full">직접
                 접속 주의</span>
             </div>
 
             <!-- URL 표시 및 복사 버튼 -->
-            <div
+            <div id="detected-url-container"
               class="bg-surface-container-lowest p-2.5 rounded-xl border border-error/20 shadow-sm flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="material-symbols-outlined text-error text-[18px] flex-shrink-0">dangerous</span>
+                <span id="detected-url-link-icon"
+                  class="material-symbols-outlined text-error text-[18px] flex-shrink-0">dangerous</span>
                 <span id="detected-url-text"
                   class="text-[12px] font-mono font-medium text-error truncate select-all"></span>
               </div>

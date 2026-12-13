@@ -108,6 +108,8 @@ const riskScoreNum = document.getElementById("risk-score-num");
 const riskScoreLabel = document.getElementById("risk-score-label");
 const riskTitle = document.getElementById("risk-title");
 const riskDescription = document.getElementById("risk-description");
+const urlRiskScoreValue = document.getElementById("url-risk-score-value");
+const urlRiskScoreDescription = document.getElementById("url-risk-score-description");
 
 
 const riskReasonsCount = document.getElementById("risk-reasons-count");
@@ -365,8 +367,9 @@ function convertBackendResult(data) {
   const urlScore = typeof data?.url_score === "number" ? data.url_score : 0;
   const rawScore = Math.max(mlProb, urlScore);
   const risk_score = Math.min(100, Math.max(0, Math.round(rawScore)));
-  // URL 점수는 중앙 게이지의 독립 지표이며 최종 판정(verdict)과 별개입니다.
-  const url_score = Math.min(100, Math.max(0, urlScore));
+  // URL 점수는 최종 판정과 별개입니다. 서버에서 숫자가 전달된 경우에만 표시합니다.
+  const has_url_score = typeof data?.url_score === "number" && Number.isFinite(data.url_score);
+  const url_score = has_url_score ? Math.min(100, Math.max(0, data.url_score)) : null;
 
   // 3. verdict_detail: 결과 설명(verdict_desc)에 사용 및 reasons에 추가
   const verdict_desc = data?.verdict_detail || (
@@ -446,7 +449,7 @@ function convertBackendResult(data) {
 
   // 6. metrics 변환
   // similarity: ml_probability
-  // URL 점수는 하단 개별 지표에 표시
+  // URL 점수는 별도 UI 카드에 표시 (metrics 값은 내부 호환용 유지)
   // reports: response_time_ms
   const metrics = {
     similarity: `${mlProb.toFixed(1)}%`,
@@ -462,6 +465,7 @@ function convertBackendResult(data) {
   return {
     risk_score,
     url_score,
+    has_url_score,
     risk_level,
     level_label,
     verdict_title,
@@ -611,12 +615,28 @@ function triggerCompletionVibration() {
 
 function displayResult(data) {
   // 최종 판정은 백엔드 verdict에서 변환된 risk_level을 그대로 표시합니다.
-  // 피싱 유사도·URL 점수·분석 시간은 유지하되 일반 사용자 화면에는 노출하지 않습니다.
+  // 일반 사용자에게는 URL 점수만 표시하고 피싱 유사도·분석 시간은 숨깁니다.
   riskTitle.textContent = data.verdict_title;
   riskDescription.textContent = data.verdict_desc;
 
   applyRiskTheme(data.risk_level);
 
+  // URL 점수는 백엔드가 반환한 수치를 그대로 사용하며, 최종 판정을 변경하지 않습니다.
+  if (urlRiskScoreValue && urlRiskScoreDescription) {
+    if (!data.detected_urls || data.detected_urls.length === 0) {
+      urlRiskScoreValue.textContent = "검출된 URL 없음";
+      urlRiskScoreValue.className = "text-[13px] font-bold text-on-surface-variant text-right";
+      urlRiskScoreDescription.textContent = "분석 결과에서 URL이 발견되지 않았습니다.";
+    } else if (!data.has_url_score) {
+      urlRiskScoreValue.textContent = "점수 확인 불가";
+      urlRiskScoreValue.className = "text-[13px] font-bold text-on-surface-variant text-right";
+      urlRiskScoreDescription.textContent = "URL은 탐지되었지만 서버에서 위험 점수를 제공하지 않았습니다.";
+    } else {
+      urlRiskScoreValue.textContent = `${Number(data.url_score.toFixed(1))}점 / 100점`;
+      urlRiskScoreValue.className = "text-[17px] font-black text-primary whitespace-nowrap";
+      urlRiskScoreDescription.textContent = "URL 자체의 분석 점수이며, 문자 전체의 최종 판정과는 다릅니다.";
+    }
+  }
 
   renderReasons(data.reasons, data.risk_level);
   renderDetectedUrls(data.detected_urls, data.risk_level);
@@ -635,14 +655,14 @@ function applyRiskTheme(level) {
     verdictCircle.classList.add("border-red-500");
     verdictCircleIcon.className = "material-symbols-outlined text-[27px] text-error";
     verdictCircleIcon.textContent = "warning";
-    riskScoreNum.textContent = "고위험";
+    riskScoreNum.textContent = "위험";
     riskScoreNum.className = "text-[29px] font-black text-error tracking-tight leading-none";
     riskTitle.className = "font-bold text-[17px] text-error";
 
     riskBadge.classList.add("bg-error-container", "text-on-error-container");
     riskBadgeIcon.className = "material-symbols-outlined text-error text-[16px]";
     riskBadgeIcon.textContent = "warning";
-    riskBadgeText.textContent = "고위험";
+    riskBadgeText.textContent = "위험";
 
     riskReasonsBadge.className = "px-2 py-0.5 rounded-full bg-error-container text-on-error-container text-[11px] font-bold";
     riskReasonsBadge.textContent = "주의 요망";
@@ -1107,7 +1127,7 @@ function renderHistoryList() {
       barColor = "bg-error";
       badgeBg = "bg-error-container text-on-error-container";
       badgeIcon = "gpp_bad";
-      badgeLabel = "고위험";
+      badgeLabel = "위험";
     } else if (item.type === "warning") {
       barColor = "bg-amber-500";
       badgeBg = "bg-amber-100 text-amber-800";
